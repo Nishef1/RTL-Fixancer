@@ -236,8 +236,7 @@ async function refreshTabIcon(tabId) {
     }
     // Use the current tab URL, never a stale content-script notification.
     const url = tab.pendingUrl || tab.url || '';
-    const hostname = Core.isSupportedUrl(url) ? new URL(url).hostname : '';
-    await updateIcon(id, hostname);
+    await updateIcon(id, Core.hostnameForUrl(url));
 }
 
 async function refreshOpenTabIcons() {
@@ -401,8 +400,9 @@ chrome.runtime.onStartup.addListener(() => {
 });
 
 chrome.contextMenus.onClicked.addListener((info, tab) => {
-    if (normalizeTabId(tab?.id) === null || !Core.isSupportedUrl(tab.url || '')) return;
-    const hostname = new URL(tab.url).hostname;
+    if (normalizeTabId(tab?.id) === null) return;
+    const hostname = Core.hostnameForUrl(tab.url || '');
+    if (!hostname) return;
 
     if (info.menuItemId === 'rtl-fixancer-toggle') {
         void (async () => {

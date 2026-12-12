@@ -274,8 +274,8 @@
     async function getActiveTab() {
         const [tab] = await chrome.tabs.query({ active: true, currentWindow: true });
         state.tab = tab || null;
-        state.supported = Boolean(tab?.url && Core.isSupportedUrl(tab.url));
-        state.hostname = state.supported ? Core.normalizeHostname(new URL(tab.url).hostname) : '';
+        state.hostname = Core.hostnameForUrl(tab?.url);
+        state.supported = Boolean(state.hostname);
     }
 
     async function refresh() {
