@@ -42,6 +42,7 @@ async function runtimeFixture({ selectedFont = 'vazir', fontSize = 'default' } =
         NodeFilter: { SHOW_ELEMENT: 1, SHOW_TEXT: 4, FILTER_ACCEPT: 1, FILTER_REJECT: 2, FILTER_SKIP: 3 },
         requestIdleCallback() { return 1; },
         cancelIdleCallback() {},
+        getComputedStyle(element) { return { display: element.display || 'block' }; },
         location: { hostname: 'example.com' }
     });
     context.globalThis = context;
@@ -203,6 +204,26 @@ test('a bullet row with its own RTL text and a nested sub-row is a text block', 
     assert.equal(runtime.isTextBlock(row), true);
     row.firstChild = { nodeType: 3, data: '   ', nextSibling: null };
     assert.equal(runtime.isTextBlock(row), false);
+});
+
+test('a flex or grid chat row with own text and nested blocks is never marked', async () => {
+    const { runtime } = await runtimeFixture();
+    const messageRow = fakeElement('div');
+    messageRow.display = 'flex';
+    messageRow.firstChild = { nodeType: 3, data: 'متن پیام فارسی', nextSibling: null };
+    runtime.hasNestedBlock = () => true;
+    assert.equal(runtime.isTextBlock(messageRow), false, 'dir=rtl would flip flex item order');
+
+    const gridRow = fakeElement('div');
+    gridRow.display = 'grid';
+    gridRow.firstChild = { nodeType: 3, data: 'متن پیام فارسی', nextSibling: null };
+    assert.equal(runtime.isTextBlock(gridRow), false);
+
+    // An inline-flex row is protected too.
+    const inlineRow = fakeElement('div');
+    inlineRow.display = 'inline-flex';
+    inlineRow.firstChild = { nodeType: 3, data: 'متن پیام فارسی', nextSibling: null };
+    assert.equal(runtime.isTextBlock(inlineRow), false);
 });
 
 test('an auto-grow mirror beside a textarea gets the same RTL state and is never a text block', async () => {

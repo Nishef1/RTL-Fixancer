@@ -537,7 +537,12 @@
             if (block.localName === 'li') return this.isListItemBlock(block);
             // A container with its own RTL text beside a nested block (a bullet
             // row with a sub-row) is still a paragraph of that text.
-            return !this.hasNestedBlock(block) || this.hasOwnRtlText(block);
+            if (!this.hasNestedBlock(block)) return true;
+            if (!this.hasOwnRtlText(block)) return false;
+            // Chat UIs lay messages out as flex/grid rows (avatar, content,
+            // action buttons). dir="rtl" on such a row flips the visual order
+            // of its items and breaks the layout, so never mark it.
+            return !this.isFlexLayout(block);
         }
 
         hasOwnRtlText(block) {
@@ -545,6 +550,16 @@
                 if (child.nodeType === Node.TEXT_NODE && Core.hasRtlCharacters(child.data)) return true;
             }
             return false;
+        }
+
+        isFlexLayout(element) {
+            if (typeof getComputedStyle !== 'function') return false;
+            try {
+                const display = getComputedStyle(element).display;
+                return display.includes('flex') || display.includes('grid');
+            } catch (_) {
+                return false;
+            }
         }
 
         isSkipped(element) {
