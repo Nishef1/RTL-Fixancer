@@ -254,8 +254,8 @@ async function setSiteEnabledNow({ hostname, enabled, tabId = null }) {
         error.code = 'HOST_ACCESS_RESTRICTED';
         throw error;
     }
-    if (!enabled) await cleanupOpenTabs(host, tabId);
-
+    // Persist the setting before touching open pages: a storage failure must
+    // never leave pages restored while the site still counts as enabled.
     const settings = await mutateSettings(current => {
         const sites = new Set(current.enabledSites);
         if (enabled) sites.add(host);
@@ -263,6 +263,7 @@ async function setSiteEnabledNow({ hostname, enabled, tabId = null }) {
         return { ...current, enabledSites: [...sites] };
     });
     await syncRegistrations();
+    if (!enabled) await cleanupOpenTabs(host, tabId);
 
     if (enabled && tabId !== null) {
         try {

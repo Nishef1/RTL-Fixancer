@@ -466,6 +466,7 @@
                 }
 
                 for (const editor of this.pendingEditors) {
+                    if (!hasTime()) break;
                     this.pendingEditors.delete(editor);
                     this.processEditor(editor);
                 }
