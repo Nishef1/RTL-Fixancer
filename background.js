@@ -167,6 +167,7 @@ async function cleanupOpenTabs(hostname, explicitTabId = null) {
 async function injectRuntime(tabId) {
     const id = normalizeTabId(tabId);
     if (id === null) throw new Error('A valid tab is required.');
+    if (!await tabStillOpen(id)) return;
     await chrome.scripting.executeScript({
         target: { tabId: id, frameIds: [0] },
         files: CONTENT_FILES,
@@ -313,6 +314,7 @@ async function reapply(tabId, hostname) {
 async function printCurrentPage(tabId) {
     const response = await sendToTab(tabId, { type: 'runtime:print' });
     if (response?.ok) return response;
+    if (!await tabStillOpen(normalizeTabId(tabId))) return { ok: false };
     await chrome.scripting.executeScript({
         target: { tabId, frameIds: [0] },
         func: () => window.print(),
